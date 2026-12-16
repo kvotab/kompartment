@@ -1,0 +1,1133 @@
+{
+  "name": "Repository to well, four nuclides",
+  "description": "A stylised near-field to biosphere chain: a repository inventory leaks into the geosphere, which discharges to a soil layer, which is leached into a well used for drinking water. Dose is the well concentration times an ingestion rate and a dose coefficient. Illustrative parameter values only. Most parameters carry a distribution, so the model can be run probabilistically; the ICRP dose coefficients are deliberately left fixed.",
+  "nuclides": [
+    "I-129",
+    "Cl-36",
+    "Tc-99",
+    "Se-79"
+  ],
+  "simulation": {
+    "start_time": 0,
+    "end_time": 1000000,
+    "output_points": 400,
+    "spacing": "log",
+    "solver": "ros23",
+    "rtol": 1e-06,
+    "abstol": 1e-12,
+    "time_unit": "year"
+  },
+  "parameters": [
+    {
+      "name": "leachRate",
+      "values_by_nuclide": {
+        "I-129": 1e-05,
+        "Cl-36": 2e-05,
+        "Tc-99": 4e-06,
+        "Se-79": 8e-07
+      },
+      "default": 1e-06,
+      "unit": "1/year",
+      "comment": "Release from the waste form, nuclide specific",
+      "entries": [
+        {
+          "index": {
+            "Radionuclides": "I-129"
+          },
+          "pdf": {
+            "kind": "logt",
+            "params": {
+              "min": 1.0000000000000002e-06,
+              "max": 0.0001,
+              "mode": 1e-05
+            },
+            "values": null,
+            "trmin": null,
+            "trmax": null,
+            "inorder": true,
+            "pos": 0
+          }
+        },
+        {
+          "index": {
+            "Radionuclides": "Cl-36"
+          },
+          "pdf": {
+            "kind": "logt",
+            "params": {
+              "min": 2.0000000000000003e-06,
+              "max": 0.0002,
+              "mode": 2e-05
+            },
+            "values": null,
+            "trmin": null,
+            "trmax": null,
+            "inorder": true,
+            "pos": 0
+          }
+        },
+        {
+          "index": {
+            "Radionuclides": "Tc-99"
+          },
+          "pdf": {
+            "kind": "logt",
+            "params": {
+              "min": 4e-07,
+              "max": 3.9999999999999996e-05,
+              "mode": 4e-06
+            },
+            "values": null,
+            "trmin": null,
+            "trmax": null,
+            "inorder": true,
+            "pos": 0
+          }
+        },
+        {
+          "index": {
+            "Radionuclides": "Se-79"
+          },
+          "pdf": {
+            "kind": "logt",
+            "params": {
+              "min": 8e-08,
+              "max": 8e-06,
+              "mode": 8e-07
+            },
+            "values": null,
+            "trmin": null,
+            "trmax": null,
+            "inorder": true,
+            "pos": 0
+          }
+        }
+      ]
+    },
+    {
+      "name": "geoTransit",
+      "per_nuclide": false,
+      "value": 0.0002,
+      "unit": "1/year",
+      "pdf": {
+        "kind": "logt",
+        "params": {
+          "min": 2e-05,
+          "max": 0.002,
+          "mode": 0.0002
+        },
+        "values": null,
+        "trmin": null,
+        "trmax": null,
+        "inorder": true,
+        "pos": 0
+      }
+    },
+    {
+      "name": "soilLeach",
+      "per_nuclide": false,
+      "value": 0.03,
+      "unit": "1/year",
+      "pdf": {
+        "kind": "logt",
+        "params": {
+          "min": 0.01,
+          "max": 0.1,
+          "mode": 0.03
+        },
+        "values": null,
+        "trmin": null,
+        "trmax": null,
+        "inorder": true,
+        "pos": 0
+      }
+    },
+    {
+      "name": "Kd",
+      "values_by_nuclide": {
+        "I-129": 0.001,
+        "Cl-36": 0.0005,
+        "Tc-99": 0.1,
+        "Se-79": 2.0
+      },
+      "default": 0.01,
+      "unit": "m^3/kg",
+      "comment": "Sorption in the soil layer; retards leaching",
+      "entries": [
+        {
+          "index": {
+            "Radionuclides": "I-129"
+          },
+          "pdf": {
+            "kind": "logt",
+            "params": {
+              "min": 0.0001,
+              "max": 0.01,
+              "mode": 0.001
+            },
+            "values": null,
+            "trmin": null,
+            "trmax": null,
+            "inorder": true,
+            "pos": 0
+          }
+        },
+        {
+          "index": {
+            "Radionuclides": "Cl-36"
+          },
+          "pdf": {
+            "kind": "logt",
+            "params": {
+              "min": 5e-05,
+              "max": 0.005,
+              "mode": 0.0005
+            },
+            "values": null,
+            "trmin": null,
+            "trmax": null,
+            "inorder": true,
+            "pos": 0
+          }
+        },
+        {
+          "index": {
+            "Radionuclides": "Tc-99"
+          },
+          "pdf": {
+            "kind": "logt",
+            "params": {
+              "min": 0.01,
+              "max": 1.0,
+              "mode": 0.1
+            },
+            "values": null,
+            "trmin": null,
+            "trmax": null,
+            "inorder": true,
+            "pos": 0
+          }
+        },
+        {
+          "index": {
+            "Radionuclides": "Se-79"
+          },
+          "pdf": {
+            "kind": "logt",
+            "params": {
+              "min": 0.2,
+              "max": 20.0,
+              "mode": 2.0
+            },
+            "values": null,
+            "trmin": null,
+            "trmax": null,
+            "inorder": true,
+            "pos": 0
+          }
+        }
+      ]
+    },
+    {
+      "name": "wellVolume",
+      "per_nuclide": false,
+      "value": 5000.0,
+      "unit": "m^3",
+      "pdf": {
+        "kind": "triang",
+        "params": {
+          "min": 3000.0,
+          "max": 8000.0,
+          "mode": 5000.0
+        },
+        "values": null,
+        "trmin": null,
+        "trmax": null,
+        "inorder": true,
+        "pos": 0
+      }
+    },
+    {
+      "name": "wellTurnover",
+      "per_nuclide": false,
+      "value": 4.0,
+      "unit": "1/year",
+      "pdf": {
+        "kind": "triang",
+        "params": {
+          "min": 2.0,
+          "max": 8.0,
+          "mode": 4.0
+        },
+        "values": null,
+        "trmin": null,
+        "trmax": null,
+        "inorder": true,
+        "pos": 0
+      }
+    },
+    {
+      "name": "intake",
+      "per_nuclide": false,
+      "value": 0.6,
+      "unit": "m^3/year",
+      "comment": "Drinking water",
+      "pdf": {
+        "kind": "triang",
+        "params": {
+          "min": 0.4,
+          "max": 0.9,
+          "mode": 0.6
+        },
+        "values": null,
+        "trmin": null,
+        "trmax": null,
+        "inorder": true,
+        "pos": 0
+      }
+    },
+    {
+      "name": "doseCoeff",
+      "values_by_nuclide": {
+        "I-129": 1.1e-07,
+        "Cl-36": 9.3e-10,
+        "Tc-99": 6.4e-10,
+        "Se-79": 2.9e-09
+      },
+      "default": 1e-09,
+      "unit": "Sv/Bq"
+    },
+    {
+      "name": "rho",
+      "per_nuclide": false,
+      "value": 1500,
+      "unit": "kg/m^3",
+      "comment": "Bulk density of the solid, in the retardation factor.",
+      "pdf": {
+        "kind": "norm",
+        "params": {
+          "mean": 1500.0,
+          "sd": 80.0
+        },
+        "values": null,
+        "trmin": null,
+        "trmax": null,
+        "inorder": true,
+        "pos": 0
+      }
+    },
+    {
+      "name": "porosity",
+      "per_nuclide": false,
+      "value": 0.3,
+      "unit": "unitless",
+      "comment": "Water-filled porosity, in the retardation factor.",
+      "pdf": {
+        "kind": "triang",
+        "params": {
+          "min": 0.2,
+          "max": 0.45,
+          "mode": 0.3
+        },
+        "values": null,
+        "trmin": null,
+        "trmax": null,
+        "inorder": true,
+        "pos": 0
+      }
+    }
+  ],
+  "compartments": [
+    {
+      "name": "Repository",
+      "initial": {
+        "I-129": "3.0e12",
+        "Cl-36": "2.0e11",
+        "Tc-99": "8.0e13",
+        "Se-79": "5.0e11"
+      },
+      "unit": "Bq"
+    },
+    {
+      "name": "Geosphere",
+      "initial": "0",
+      "unit": "Bq"
+    },
+    {
+      "name": "Soil",
+      "initial": "0",
+      "unit": "Bq"
+    },
+    {
+      "name": "Well",
+      "initial": "0",
+      "unit": "Bq"
+    }
+  ],
+  "transfers": [
+    {
+      "name": "Release",
+      "from": "Repository",
+      "to": "Geosphere",
+      "rate": "leachRate"
+    },
+    {
+      "name": "Migration",
+      "from": "Geosphere",
+      "to": "Soil",
+      "rate": "geoTransit"
+    },
+    {
+      "name": "Leaching",
+      "from": "Soil",
+      "to": "Well",
+      "rate": "soilLeach / (1 + Kd*rho/porosity)"
+    },
+    {
+      "name": "Flushing",
+      "from": "Well",
+      "to": null,
+      "rate": "wellTurnover"
+    }
+  ],
+  "expressions": [
+    {
+      "name": "WellConc",
+      "equation": "Well / wellVolume",
+      "unit": "Bq/m^3"
+    },
+    {
+      "name": "Dose",
+      "equation": "WellConc * intake * doseCoeff",
+      "unit": "Sv/year"
+    }
+  ],
+  "app": {
+    "title": "Dose from a leaking repository",
+    "description": "Move the controls to see what each does to the dose from the well, and run the spread to see how uncertain it is at those values. The model itself is not changed: every run is of a copy at the values the controls hold.",
+    "run": "change",
+    "open": "editor",
+    "edit_button": true,
+    "theme": "standard",
+    "realisations": 200,
+    "spread_when": "button",
+    "pages": [
+      {
+        "name": "Dose",
+        "components": [
+          {
+            "id": "c1",
+            "type": "slider",
+            "x": 0,
+            "y": 0,
+            "w": 4,
+            "h": 2,
+            "label": "Release from the waste form ×",
+            "target": {
+              "kind": "value",
+              "block": "leachRate",
+              "factor": true
+            },
+            "min": 0.1,
+            "max": 10,
+            "step": null,
+            "scale": "log"
+          },
+          {
+            "id": "c2",
+            "type": "slider",
+            "x": 0,
+            "y": 2,
+            "w": 4,
+            "h": 2,
+            "label": "Transit through the geosphere",
+            "target": {
+              "kind": "value",
+              "block": "geoTransit"
+            },
+            "min": 0.00002,
+            "max": 0.002,
+            "step": null,
+            "scale": "log"
+          },
+          {
+            "id": "c3",
+            "type": "slider",
+            "x": 0,
+            "y": 4,
+            "w": 4,
+            "h": 2,
+            "label": "Leaching out of the soil",
+            "target": {
+              "kind": "value",
+              "block": "soilLeach"
+            },
+            "min": 0.01,
+            "max": 0.1,
+            "step": null,
+            "scale": "log"
+          },
+          {
+            "id": "c4",
+            "type": "slider",
+            "x": 0,
+            "y": 6,
+            "w": 4,
+            "h": 2,
+            "label": "Sorption in the soil ×",
+            "target": {
+              "kind": "value",
+              "block": "Kd",
+              "factor": true
+            },
+            "min": 0.1,
+            "max": 10,
+            "step": null,
+            "scale": "log"
+          },
+          {
+            "id": "c5",
+            "type": "slider",
+            "x": 0,
+            "y": 8,
+            "w": 4,
+            "h": 2,
+            "label": "Volume of the well",
+            "target": {
+              "kind": "value",
+              "block": "wellVolume"
+            },
+            "min": 3000,
+            "max": 8000,
+            "step": null,
+            "scale": "linear"
+          },
+          {
+            "id": "c6",
+            "type": "chart",
+            "x": 4,
+            "y": 0,
+            "w": 8,
+            "h": 10,
+            "title": "Dose to somebody drinking from the well",
+            "series": [
+              {
+                "block": "Dose"
+              }
+            ],
+            "x_scale": "log",
+            "y_scale": "log",
+            "legend": true,
+            "spread": "bands",
+            "mean": false
+          },
+          {
+            "id": "c13",
+            "type": "button",
+            "x": 0,
+            "y": 10,
+            "w": 4,
+            "h": 1,
+            "label": "Run the spread",
+            "action": "sample"
+          },
+          {
+            "id": "c7",
+            "type": "value",
+            "x": 0,
+            "y": 11,
+            "w": 4,
+            "h": 2,
+            "title": "Peak dose, I-129",
+            "series": [
+              {
+                "block": "Dose",
+                "index": {
+                  "Radionuclides": "I-129"
+                }
+              }
+            ],
+            "statistic": "max",
+            "at": null,
+            "digits": 3,
+            "limit": 0.0001,
+            "curve": "run"
+          },
+          {
+            "id": "c8",
+            "type": "value",
+            "x": 0,
+            "y": 13,
+            "w": 4,
+            "h": 2,
+            "title": "When the I-129 dose peaks",
+            "series": [
+              {
+                "block": "Dose",
+                "index": {
+                  "Radionuclides": "I-129"
+                }
+              }
+            ],
+            "statistic": "max_time",
+            "at": null,
+            "digits": 3,
+            "limit": null,
+            "curve": "run"
+          },
+          {
+            "id": "c9",
+            "type": "bars",
+            "x": 4,
+            "y": 10,
+            "w": 8,
+            "h": 7,
+            "title": "Peak dose of each radionuclide",
+            "series": [
+              {
+                "block": "Dose"
+              }
+            ],
+            "statistic": "max",
+            "at": null,
+            "scale": "log",
+            "sort": true,
+            "curve": "run"
+          },
+          {
+            "id": "c14",
+            "type": "value",
+            "x": 0,
+            "y": 15,
+            "w": 4,
+            "h": 2,
+            "title": "Peak dose, I-129, 95th percentile",
+            "series": [
+              {
+                "block": "Dose",
+                "index": {
+                  "Radionuclides": "I-129"
+                }
+              }
+            ],
+            "statistic": "max",
+            "at": null,
+            "digits": 3,
+            "limit": 0.0001,
+            "curve": "p95"
+          }
+        ]
+      },
+      {
+        "name": "Inventories",
+        "components": [
+          {
+            "id": "c15",
+            "type": "tabs",
+            "x": 0,
+            "y": 0,
+            "w": 8,
+            "h": 11,
+            "tabs": [
+              {
+                "name": "Where the I-129 is",
+                "components": [
+                  {
+                    "id": "c10",
+                    "type": "chart",
+                    "x": 0,
+                    "y": 0,
+                    "w": 12,
+                    "h": 10,
+                    "title": "Where the I-129 is",
+                    "series": [
+                      {
+                        "block": "Repository",
+                        "index": {
+                          "Radionuclides": "I-129"
+                        }
+                      },
+                      {
+                        "block": "Geosphere",
+                        "index": {
+                          "Radionuclides": "I-129"
+                        }
+                      },
+                      {
+                        "block": "Soil",
+                        "index": {
+                          "Radionuclides": "I-129"
+                        }
+                      },
+                      {
+                        "block": "Well",
+                        "index": {
+                          "Radionuclides": "I-129"
+                        }
+                      }
+                    ],
+                    "x_scale": "log",
+                    "y_scale": "log",
+                    "legend": true,
+                    "spread": "none",
+                    "mean": false
+                  }
+                ]
+              },
+              {
+                "name": "Dose in numbers",
+                "components": [
+                  {
+                    "id": "c12",
+                    "type": "table",
+                    "x": 0,
+                    "y": 0,
+                    "w": 12,
+                    "h": 10,
+                    "title": "Dose, per radionuclide",
+                    "series": [
+                      {
+                        "block": "Dose"
+                      }
+                    ],
+                    "rows": 10,
+                    "times": [
+                      100,
+                      1000,
+                      10000,
+                      100000,
+                      1000000
+                    ],
+                    "curve": "run"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "c11",
+            "type": "text",
+            "x": 8,
+            "y": 0,
+            "w": 4,
+            "h": 11,
+            "text": "The inventory of each compartment, in becquerels, as the release works its way down the chain: out of the **repository**, through the **geosphere** and the **soil**, and into the **well**. The other tab has the dose in numbers.\n\nThe controls are on the first page. Every page reads the same run, so what they do shows here too.",
+            "style": "note",
+            "align": "left"
+          }
+        ]
+      },
+      {
+        "name": "Section",
+        "components": [
+          {
+            "id": "c16",
+            "type": "scene",
+            "x": 0,
+            "y": 0,
+            "w": 8,
+            "h": 13,
+            "title": "From the repository to the well",
+            "scene": "Section",
+            "view": "front",
+            "from": null,
+            "hidden": [],
+            "see_through": null,
+            "cut": 0,
+            "cut_axis": "z",
+            "per": "amount",
+            "scale": "log6",
+            "colour_scale": "blue",
+            "nuclide": "Tc-99",
+            "at": null,
+            "labels": true,
+            "key": true,
+            "arrows": "net",
+            "arrows_most": 0,
+            "stretch": 1,
+            "shows": "time",
+            "times": [],
+            "curve": "run",
+            "limit": null,
+            "against": "none"
+          },
+          {
+            "id": "c17",
+            "type": "text",
+            "x": 8,
+            "y": 0,
+            "w": 4,
+            "h": 13,
+            "text": "The model drawn as what it stands for: a cut through the rock, looking north. The **repository** is 500 m down in the **geosphere**; the **soil** lies on top, and the **well** is sunk through it.\n\nEach shape is filled by what it holds of one nuclide at the time on the slider. Move the slider, or press play, to watch the release work its way up; choose another nuclide beside it. The arrows are what moves from one to the next, each as wide as what it carries: point at one for its number.\n\nThe sizes are for the picture. The model itself has no lengths in it.",
+            "style": "note",
+            "align": "left"
+          }
+        ]
+      },
+      {
+        "name": "Through time",
+        "components": [
+          {
+            "id": "c18",
+            "type": "time",
+            "x": 0,
+            "y": 0,
+            "w": 12,
+            "h": 2,
+            "label": "Time on show",
+            "at": 10000
+          },
+          {
+            "id": "c19",
+            "type": "chart",
+            "x": 0,
+            "y": 2,
+            "w": 7,
+            "h": 9,
+            "title": "Dose to somebody drinking from the well",
+            "series": [
+              {
+                "block": "Dose"
+              }
+            ],
+            "x_scale": "log",
+            "y_scale": "log",
+            "legend": true,
+            "spread": "none",
+            "mean": false
+          },
+          {
+            "id": "c20",
+            "type": "bars",
+            "x": 7,
+            "y": 2,
+            "w": 5,
+            "h": 6,
+            "title": "Dose from each radionuclide",
+            "series": [
+              {
+                "block": "Dose"
+              }
+            ],
+            "statistic": "now",
+            "at": null,
+            "scale": "log",
+            "sort": false,
+            "curve": "run"
+          },
+          {
+            "id": "c21",
+            "type": "value",
+            "x": 7,
+            "y": 8,
+            "w": 5,
+            "h": 3,
+            "title": "Dose from I-129",
+            "series": [
+              {
+                "block": "Dose",
+                "index": {
+                  "Radionuclides": "I-129"
+                }
+              }
+            ],
+            "statistic": "now",
+            "at": null,
+            "digits": 3,
+            "limit": null,
+            "curve": "run"
+          },
+          {
+            "id": "c22",
+            "type": "scene",
+            "x": 0,
+            "y": 11,
+            "w": 7,
+            "h": 12,
+            "title": "Where the I-129 is",
+            "scene": "Section",
+            "view": "front",
+            "from": null,
+            "hidden": [],
+            "see_through": null,
+            "cut": 0,
+            "cut_axis": "z",
+            "per": "amount",
+            "scale": "log6",
+            "colour_scale": "blue",
+            "nuclide": "I-129",
+            "at": null,
+            "labels": true,
+            "key": true,
+            "arrows": "net",
+            "arrows_most": 0,
+            "stretch": 1,
+            "shows": "time",
+            "times": [],
+            "curve": "run",
+            "limit": null,
+            "against": "none"
+          },
+          {
+            "id": "c23",
+            "type": "table",
+            "x": 7,
+            "y": 11,
+            "w": 5,
+            "h": 9,
+            "title": "What each compartment holds of I-129",
+            "series": [
+              {
+                "block": "Repository",
+                "index": {
+                  "Radionuclides": "I-129"
+                }
+              },
+              {
+                "block": "Geosphere",
+                "index": {
+                  "Radionuclides": "I-129"
+                }
+              },
+              {
+                "block": "Soil",
+                "index": {
+                  "Radionuclides": "I-129"
+                }
+              },
+              {
+                "block": "Well",
+                "index": {
+                  "Radionuclides": "I-129"
+                }
+              }
+            ],
+            "rows": 10,
+            "times": [],
+            "curve": "run"
+          },
+          {
+            "id": "c24",
+            "type": "text",
+            "x": 7,
+            "y": 20,
+            "w": 5,
+            "h": 3,
+            "text": "The slider at the top moves the time for the whole page. The chart marks it, the bars and the number are read at it, the table has a row at it, and the section is drawn at it. Press play to watch the release pass, or click on the chart to go to a time.",
+            "style": "note",
+            "align": "left"
+          }
+        ]
+      },
+      {
+        "name": "The spread",
+        "components": [
+          {
+            "id": "c25",
+            "type": "time",
+            "x": 0,
+            "y": 0,
+            "w": 9,
+            "h": 2,
+            "label": "Time on show",
+            "at": 20000
+          },
+          {
+            "id": "c26",
+            "type": "button",
+            "x": 9,
+            "y": 0,
+            "w": 3,
+            "h": 1,
+            "label": "Run the spread",
+            "action": "sample"
+          },
+          {
+            "id": "c27",
+            "type": "scene",
+            "x": 0,
+            "y": 2,
+            "w": 6,
+            "h": 11,
+            "title": "The median of the realisations",
+            "scene": "Section",
+            "view": "front",
+            "from": null,
+            "hidden": [],
+            "see_through": null,
+            "cut": 0,
+            "cut_axis": "z",
+            "per": "amount",
+            "scale": "log6",
+            "colour_scale": "blue",
+            "nuclide": "I-129",
+            "at": null,
+            "labels": true,
+            "key": true,
+            "arrows": "none",
+            "arrows_most": 0,
+            "stretch": 1,
+            "shows": "time",
+            "times": [],
+            "curve": "p50",
+            "limit": null,
+            "against": "none"
+          },
+          {
+            "id": "c28",
+            "type": "scene",
+            "x": 6,
+            "y": 2,
+            "w": 6,
+            "h": 11,
+            "title": "The 95th percentile",
+            "scene": "Section",
+            "view": "front",
+            "from": null,
+            "hidden": [],
+            "see_through": null,
+            "cut": 0,
+            "cut_axis": "z",
+            "per": "amount",
+            "scale": "log6",
+            "colour_scale": "blue",
+            "nuclide": "I-129",
+            "at": null,
+            "labels": true,
+            "key": true,
+            "arrows": "none",
+            "arrows_most": 0,
+            "stretch": 1,
+            "shows": "time",
+            "times": [],
+            "curve": "p95",
+            "limit": null,
+            "against": "none"
+          },
+          {
+            "id": "c29",
+            "type": "scene",
+            "x": 0,
+            "y": 13,
+            "w": 7,
+            "h": 11,
+            "title": "The chance of holding more than 10⁹ Bq",
+            "scene": "Section",
+            "view": "front",
+            "from": null,
+            "hidden": [],
+            "see_through": null,
+            "cut": 0,
+            "cut_axis": "z",
+            "per": "amount",
+            "scale": "log3",
+            "colour_scale": "blue",
+            "nuclide": "I-129",
+            "at": null,
+            "labels": true,
+            "key": true,
+            "arrows": "none",
+            "arrows_most": 0,
+            "stretch": 1,
+            "shows": "time",
+            "times": [],
+            "curve": "over",
+            "limit": 1000000000,
+            "against": "none"
+          },
+          {
+            "id": "c30",
+            "type": "text",
+            "x": 7,
+            "y": 13,
+            "w": 5,
+            "h": 11,
+            "text": "The section coloured by the spread of what each shape holds of I-129 at the time on the slider, over the realisations of a sampled run: the **median**, the **95th percentile**, and the **chance** of holding more than 10⁹ Bq.\n\n**Run the spread** samples the model at the controls as they stand. Each shape is its own sum in each realisation first and a statistic after, so a picture of the median is each shape at its own median, not one realisation drawn whole.",
+            "style": "note",
+            "align": "left"
+          }
+        ]
+      }
+    ]
+  },
+  "scenes": [
+    {
+      "name": "Section",
+      "shapes": [
+        {
+          "id": "s1",
+          "form": "box",
+          "at": [
+            0,
+            0,
+            -560
+          ],
+          "size": [
+            800,
+            400,
+            520
+          ],
+          "series": [
+            {
+              "block": "Geosphere"
+            }
+          ]
+        },
+        {
+          "id": "s2",
+          "form": "box",
+          "at": [
+            -150,
+            0,
+            -500
+          ],
+          "size": [
+            260,
+            160,
+            40
+          ],
+          "series": [
+            {
+              "block": "Repository"
+            }
+          ]
+        },
+        {
+          "id": "s3",
+          "form": "box",
+          "at": [
+            0,
+            0,
+            -40
+          ],
+          "size": [
+            800,
+            400,
+            40
+          ],
+          "series": [
+            {
+              "block": "Soil"
+            }
+          ]
+        },
+        {
+          "id": "s4",
+          "form": "cylinder",
+          "at": [
+            250,
+            0,
+            -70
+          ],
+          "radius": 25,
+          "height": 70,
+          "series": [
+            {
+              "block": "Well"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

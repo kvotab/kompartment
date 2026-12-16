@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!--
+    The tool itself is in ./kompartment/ and carries its own, much stricter
+    policy; this page only frames it. base-uri stops anything injected here
+    from repointing the relative URLs, object-src closes a sink nothing uses.
+  -->
+  <meta http-equiv="Content-Security-Policy" content="base-uri 'self'; object-src 'none'">
+  <script>
+    // Set the theme before first paint so dark-mode visitors get no white flash.
+    (function () {
+      try {
+        var t = localStorage.getItem('kvot-theme');
+        if (!t) t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        document.documentElement.setAttribute('data-theme', t);
+        // The full window (the button at the end of the tool's own bar), as it
+        // was left: no site header or footer, from the first paint.
+        if (localStorage.getItem('kompartment.full') === '1') document.documentElement.classList.add('komp-full');
+      } catch (e) { /* storage unavailable — site.js will apply the default */ }
+    })();
+  </script>
+  <link rel="stylesheet" href="./resources/css/kvot.css?v=20261209">
+  <!-- The tool's own mark, so a tab on this page and a tab on the bare tool
+       look like the same thing. The 32 px PNG comes first, for a browser that
+       will not take an SVG (Safari before version 26); Chrome and Firefox take
+       the SVG, which stays sharp on a high-density screen, and the PNG's size
+       keeps Chrome from fetching the PNG as well. -->
+  <link rel="icon" href="./kompartment/icon-32.png" sizes="32x32" type="image/png">
+  <link rel="icon" href="./kompartment/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="./kompartment/icon-180.png">
+  <title>Kompartment — kvot ab</title>
+  <meta name="description" content="Build compartment models in the browser — blocks and fluxes, expressions, uncertainty and calibration — and solve them with a choice of stiff and non-stiff solvers.">
+  <link rel="canonical" href="https://kvotab.se/kompartment.html">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="kvot ab">
+  <meta property="og:title" content="Kompartment — kvot ab">
+  <meta property="og:description" content="Build compartment models in the browser — blocks and fluxes, expressions, uncertainty and calibration — and solve them with a choice of stiff and non-stiff solvers.">
+  <meta property="og:url" content="https://kvotab.se/kompartment.html">
+  <meta property="og:image" content="https://kvotab.se/resources/images/kvot-logotype.png">
+  <meta name="twitter:card" content="summary">
+  <style>
+    /*
+      The frame is the whole window, not the gap between the header and the
+      footer. The tool inside is one grid of `height: 100vh`, and `?chrome=`
+      tells it to inset itself by the site's own two heights — so the gap is
+      measured in the document that owns the header and the footer, and this
+      page never has to keep a second copy of those numbers in step.
+      See kompartment/css/theme-kvotab.css.
+    */
+    .komp-frame {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      border: 0;
+      /* Under the site's header (10000), the map (200000) and the menu. The
+         footer carries no z-index of its own, so it is given one here rather
+         than left to win on document order alone. */
+      z-index: 0;
+    }
+    footer { z-index: 1; }
+
+    /*
+      The full window: the site's header, menu and footer put away, and the
+      tool told to keep no room for them. The button that asks for it is the
+      tool's own, at the end of its bar, and so are the kvot mark and the
+      light/dark switch that stand in for the header and the footer there --
+      see kompartment/src/ui/sitechrome.js. In place: nothing reloads, so the
+      model in the frame, and its run, stay as they are.
+    */
+    :root.komp-full { --header-height: 0px; --footer-height: 0px; }
+    :root.komp-full body > header, :root.komp-full body > footer, :root.komp-full body > .nav-toggle,
+    :root.komp-full body > #menu, :root.komp-full #kvotmap { display: none; }
+
+    /* Without scripting the frame never gets its address; say where to go.
+       The same place is where the page explains itself when it has been opened
+       from the disk rather than served. */
+    .komp-noscript,
+    .komp-offline {
+      position: fixed;
+      top: calc(var(--header-height) + 24px);
+      left: 0;
+      right: 0;
+      text-align: center;
+      font-family: var(--font-sans);
+      color: var(--text-primary);
+    }
+    .komp-offline { padding: 0 16px; line-height: 1.5; }
+    .komp-offline pre {
+      display: inline-block;
+      margin: 4px 0 12px;
+      padding: 8px 14px;
+      text-align: left;
+    }
+  </style>
+</head>
+<body>
+  <header></header>
+
+  <!--
+    No `src` in the markup: it is written below, once the theme is known, so
+    the tool boots straight into the right palette instead of flashing the
+    other one. Everything is same-origin, so the frame keeps the clipboard,
+    the file pickers and the drag-and-drop it has on its own page.
+  -->
+  <iframe id="komp-frame" class="komp-frame" title="Kompartment"></iframe>
+
+  <noscript>
+    <p class="komp-noscript">Kompartment needs JavaScript.
+      <a href="./kompartment/">Open it directly</a>.</p>
+  </noscript>
+
+  <!--
+    Shown in the frame's place when the page was opened from the disk: see
+    `onDisk` below. The server named is the site's own, because the standard
+    library's (python3 -m http.server) listens with a queue of five, and the
+    tool asks for its modules faster than that: some never arrive, and the
+    tool does not start.
+  -->
+  <div id="komp-offline" class="komp-offline" hidden>
+    <p><b>Kompartment has to be served, not opened from the disk.</b></p>
+    <p>Browsers refuse to load ES modules from a <code>file://</code> page,
+      so nothing here can start.</p>
+    <p>From the site folder:</p>
+    <pre>python3 resources/tests/serve.py 8000</pre>
+    <p>then open <a href="http://localhost:8000/kompartment.html">http://localhost:8000/kompartment.html</a>.</p>
+  </div>
+
+  <div id="kvotmap"></div>
+  <footer></footer>
+
+  <script src="./resources/js/kvot-errors.js?v=20260921"></script>
+  <script src="./resources/js/kvot-safe.js?v=20260911"></script>
+  <script src="./resources/js/kvot-actions.js?v=20260902"></script>
+  <script src="./resources/js/kvot-icons.js?v=20260902"></script>
+  <script src="./resources/js/site.js?v=20261209"></script>
+  <script>
+    (function () {
+      var frame = document.getElementById('komp-frame');
+
+      function theme() {
+        return document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+      }
+
+      function isFull() {
+        return document.documentElement.classList.contains('komp-full');
+      }
+
+      /*
+        `brand` is the palette, `chrome` says the site's own header and footer
+        are above and below this, `full` that they are put away (the full
+        window), and `theme` is light against dark. Anything else on this
+        page's address is the tool's own — ?model=, ?tab=, ?workers= — and is
+        handed straight through, so a link into a tab or an example works
+        whether it is written against this page or the bare one.
+      */
+      function frameURL() {
+        // `index.html` by name, not the directory: a bare directory resolves to
+        // the index only when a server does it.
+        var url = new URL('./kompartment/index.html', location.href);
+        var mine = new URLSearchParams(location.search);
+        mine.delete('brand'); mine.delete('chrome'); mine.delete('theme'); mine.delete('full');
+        mine.forEach(function (v, k) { url.searchParams.set(k, v); });
+        url.searchParams.set('brand', 'kvotab');
+        url.searchParams.set('chrome', 'kvotab');
+        url.searchParams.set('theme', theme());
+        if (isFull()) url.searchParams.set('full', '1');
+        // And what follows the `#`: a model in the address itself, which is
+        // what the tool's Share… makes — see kompartment/src/io/applink.js.
+        url.hash = location.hash;
+        return url;
+      }
+
+      /*
+        Opened from the disk rather than served, the tool cannot start at all:
+        browsers refuse to load ES modules over `file://`, and a directory
+        address has no index page to resolve to. Framed anyway it left the
+        window blank between the header and the footer with nothing to say why,
+        so the frame gives way to the reason — which is what the tool does on
+        its own page too. See kompartment/src/ui/boot-problem.js.
+      */
+      var onDisk = location.protocol === 'file:';
+
+      if (onDisk) {
+        frame.remove();
+        document.getElementById('komp-offline').hidden = false;
+      } else {
+        frame.src = frameURL().href;
+      }
+
+      // What the page has to say to the tool: to the frame's own window, to
+      // this origin only, and to no one when there is no frame.
+      function tell(message) {
+        var win = onDisk ? null : frame.contentWindow;
+        if (win) win.postMessage(message, location.origin);
+      }
+
+      /*
+        The full window, which the tool's own button asks for (and the page
+        answers: it is the page that has the header and the footer). Kept for
+        the next visit. The frame is told, so that it keeps no room for them
+        and shows the kvot mark and the light/dark switch in its bar instead.
+      */
+      function setFull(on) {
+        document.documentElement.classList.toggle('komp-full', on);
+        try { localStorage.setItem('kompartment.full', on ? '1' : '0'); } catch (e) { /* for this visit only */ }
+        tell({ type: 'kvot:full', full: on });
+      }
+
+      // Only from the frame, same-origin, and only the two requests.
+      window.addEventListener('message', function (e) {
+        if (onDisk || e.origin !== location.origin || e.source !== frame.contentWindow) return;
+        var m = e.data || {};
+        if (m.type === 'kvot:full' && typeof m.full === 'boolean') setFull(m.full);
+        else if (m.type === 'kvot:toggle-theme') KVOT.toggleTheme();
+      });
+
+      KVOT.renderHeader('Kompartment');
+      KVOT.renderNav('kompartment.html');
+      KVOT.renderFooter();
+      KVOT.initMap('kvotmap');
+
+      /*
+        The choice is the site's, made here — by the footer's toggle, or in the
+        full window by the one in the tool's bar, which asks for it (the tool's
+        own is hidden while it wears this chrome) — so it has to reach into
+        the frame. A message rather than a reload: the model in there is the
+        reader's unsaved work.
+      */
+      document.documentElement.addEventListener('kvot-theme-change', function (e) {
+        tell({ type: 'kvot:theme', theme: e.detail && e.detail.theme });
+      });
+    })();
+  </script>
+</body>
+</html>

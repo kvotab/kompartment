@@ -1,0 +1,415 @@
+/**
+ * Excel workbooks, read and written, in as little of the format as a table of
+ * numbers needs.
+ *
+ * An `.xlsx` is a zip of XML, and this module is the two ends of it: a sheet
+ * in, a sheet out. Neither end pretends to be a spreadsheet -- there are no
+ * formulas, no styles beyond a bold first row, no merged cells and no charts.
+ * What crosses is a grid of values, which is what a data table is.
+ *
+ * ---------------------------------------------------------------------------
+ * READING
+ *
+ * The parts that matter are four:
+ *
+ *   `xl/workbook.xml`            the sheet names, in order, each naming a
+ *                                relationship id
+ *   `xl/_rels/workbook.xml.rels` that id's target, which is the sheet's path
+ *   `xl/sharedStrings.xml`       the string table, since Excel writes text
+ *                                once and refers to it by number
+ *   `xl/worksheets/*.xml`        the cells
+ *
+ * A cell carries its address (`B7`) rather than its position, and a row omits
+ * every empty cell -- so the grid is rebuilt from the addresses and the gaps
+ * are filled with nulls. `t="s"` is an index into the shared strings, `t="b"`
+ * a boolean, `t="inlineStr"` its own text, and anything else a number.
+ *
+ * **A date is a number here.** Excel stores one as days since 1899-12-30 and
+ * says so only in the cell's *style*, which this reader does not follow. A
+ * column of dates therefore reads as a column of numbers, which for a table of
+ * times in years is the right answer anyway.
+ *
+ * ---------------------------------------------------------------------------
+ * WRITING
+ *
+ * The smallest workbook Excel will open needs five parts, and this writes
+ * exactly those. Text goes out as `inlineStr` rather than through a shared
+ * string table: it costs a few bytes per repeated word and saves a whole part
+ * that has to agree with every cell referring to it.
+ *
+ * One style is defined beyond the default, and it is used for the header row.
+ * A reader looking at 1,758 rows of numbers should be able to tell which line
+ * is the names.
+ */
+
+import { unzip, zip } from './zip.js';
+import { parseXML, children, decodeEntities } from './xml.js';
+
+export class XLSXError extends Error {
+	constructor(message) {
+		super(message);
+		this.name = 'XLSXError';
+	}
+}
+
+const utf8 = (s) => new TextEncoder().encode(s);
+const text = (b) => new TextDecoder().decode(b);
+
+/** `&`, `<` and `>` in content; quotes too in an attribute. */
+export function xmlEscape(s, attr = false) {
+	let out = String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+	if (attr) out = out.replace(/"/g, '&quot;');
+	// A control character is not valid XML at all, and a spreadsheet that came
+	// from a database can contain one. Dropped rather than escaped, because
+	// there is no escape for it that a reader will accept.
+	return out.replace(/[\x00-\x08\x0b\x0c\x0e-\x1f]/g, '');
+}
+
+/**
+ * The most text Excel keeps in one cell.
+ *
+ * The file format sets no limit, and Excel enforces one: a longer string opens
+ * as a damaged file, and the repair cuts it to this length without saying what
+ * was lost. So a longer cell is refused here, by its address, rather than
+ * written into a workbook that opens damaged. The data workbook moves a long
+ * list of values to a sheet of its own before it gets this far -- see
+ * `toSheets` in ./datafile.js.
+ */
+export const CELL_LIMIT = 32767;
+
+/**
+ * A sheet's name as Excel will take it: at most 31 characters and none of
+ * `[]:*?/\`. A name that breaks either rule opens as a repair dialog rather
+ * than as a workbook, so it is mended rather than refused.
+ */
+export function sheetTitle(name, i = 0) {
+	return String(name ?? '').replace(/[[\]:*?/\\]/g, ' ').trim().slice(0, 31) || `Sheet${i + 1}`;
+}
+
+/** `B7` -> 1 (zero-based column). Letters are base-26 with no zero. */
+export function columnOf(ref) {
+	let n = 0;
+	for (let i = 0; i < ref.length; i++) {
+		const c = ref.charCodeAt(i);
+		if (c < 65 || c > 90) break;
+		n = n * 26 + (c - 64);
+	}
+	return n - 1;
+}
+
+/** 0 -> `A`, 26 -> `AA`. */
+export function columnName(i) {
+	let n = Math.max(0, Math.trunc(i)) + 1;
+	let out = '';
+	while (n > 0) {
+		const r = (n - 1) % 26;
+		out = String.fromCharCode(65 + r) + out;
+		n = Math.floor((n - 1) / 26);
+	}
+	return out;
+}
+
+/** The text of a node and everything under it, entities resolved. */
+function deepText(node) {
+	if (!node) return '';
+	let out = node.text ?? '';
+	for (const c of node.children ?? []) out += deepText(c);
+	return out;
+}
+
+/**
+ * The shared string table, as an array.
+ *
+ * A shared string may be one `<t>` or a run of them under `<r>` elements --
+ * which is how Excel stores a cell with two type faces in it. Both come back
+ * as the text, because the faces are not data.
+ */
+function sharedStrings(xml) {
+	if (!xml) return [];
+	const root = parseXML(xml);
+	return children(root, 'si').map((si) => deepText(si));
+}
+
+/** The last cell a sheet has, XFD1048576: as far as Excel makes them. */
+export const MAX_ROWS = 1048576;
+export const MAX_COLUMNS = 16384;
+
+/**
+ * The most cells a sheet is read as. The grid runs from A1 to the farthest
+ * value, every cell of it held, and one stray value at XFD1048576 -- where a
+ * sheet ends, and a cell Excel will happily keep -- made seventeen billion of
+ * them: the page ran out of memory on a workbook of a thousand bytes. Ten
+ * million is five times a sample of ten thousand realisations of two hundred
+ * parameters, and some eighty megabytes of a browser tab.
+ */
+export const MAX_CELLS = 10000000;
+
+/** A sheet that is not read, and why: said in the workbook's problems. */
+class SheetRefused extends Error {}
+
+const counted = (n) => n.toLocaleString('en-US');
+
+/**
+ * One worksheet as a grid: rectangular, and with no holes, from A1 to the
+ * last row and the last column that hold a value. A cell with nothing in it
+ * -- formatted, or written empty -- stretches nothing, so a sheet with a
+ * styled cell far out comes back the size of its data.
+ *
+ * @returns {Array<Array<string|number|boolean|null>>}
+ */
+function sheetGrid(xml, strings, name) {
+	const root = parseXML(xml);
+	const data = children(root, 'sheetData');
+	const rows = [];
+	let last = -1;
+	let widest = 0;
+	for (const sheetData of data) {
+		for (const row of children(sheetData, 'row')) {
+			// The row's own number where it has one, so a sheet with a gap in
+			// it comes back with the gap. Excel writes these in order, but a
+			// file written by something else need not. One that is not a whole
+			// number names no row.
+			const at = Number(row.attrs?.r);
+			const index = Number.isFinite(at) && at >= 1 ? at - 1 : rows.length;
+			if (!Number.isInteger(index)) continue;
+			if (index >= MAX_ROWS) {
+				throw new SheetRefused(`Sheet '${name}' has a row numbered ${index + 1}, past the ${counted(MAX_ROWS)} rows a sheet has, and is not read.`);
+			}
+			const out = [];
+			for (const c of children(row, 'c')) {
+				const ref = String(c.attrs?.r ?? '');
+				const col = columnOf(ref);
+				if (col < 0) continue;
+				if (col >= MAX_COLUMNS) {
+					throw new SheetRefused(`Sheet '${name}' has a cell at ${ref}, past column XFD, the last a sheet has, and is not read.`);
+				}
+				const v = cellValue(c, strings);
+				out[col] = v;
+				if (v !== null && v !== '') {
+					last = Math.max(last, index);
+					widest = Math.max(widest, col + 1);
+				}
+			}
+			rows[index] = out;
+		}
+	}
+	const cells = (last + 1) * widest;
+	if (cells > MAX_CELLS) {
+		throw new SheetRefused(`Sheet '${name}' has values as far as row ${counted(last + 1)} and column `
+			+ `${columnName(widest - 1)}: ${counted(cells)} cells from A1, more than the ${counted(MAX_CELLS)} `
+			+ 'this reads. A value that far out is often a stray one: clear it in Excel and save the workbook again.');
+	}
+	rows.length = last + 1;
+	for (let i = 0; i < rows.length; i++) {
+		const r = rows[i] ?? [];
+		if (r.length > widest) r.length = widest;
+		for (let j = 0; j < widest; j++) if (r[j] === undefined) r[j] = null;
+		rows[i] = r;
+	}
+	return rows;
+}
+
+function cellValue(c, strings) {
+	const type = c.attrs?.t ?? 'n';
+	if (type === 'inlineStr') return deepText(children(c, 'is')[0] ?? null);
+	const v = children(c, 'v')[0];
+	const raw = v ? deepText(v) : '';
+	if (type === 's') {
+		const k = Number(raw);
+		return Number.isInteger(k) && k >= 0 && k < strings.length ? strings[k] : '';
+	}
+	if (type === 'str' || type === 'e') return decodeEntities(raw);
+	if (type === 'b') return raw === '1';
+	if (raw === '') return null;
+	const n = Number(raw);
+	return Number.isFinite(n) ? n : raw;
+}
+
+/**
+ * Every sheet of a workbook, in the order the workbook lists them.
+ *
+ * @param {ArrayBuffer|Uint8Array} bytes
+ * A sheet too large or too damaged to be one is left out and said in
+ * `problems`, and the rest are read.
+ *
+ * @returns {Promise<{sheets: Array<{name: string, rows: Array<Array<*>>}>, problems: string[]}>}
+ */
+export async function readWorkbook(bytes) {
+	let entries;
+	try {
+		entries = await unzip(bytes);
+	} catch (e) {
+		throw new XLSXError(`This is not a readable .xlsx file: ${e.message}`);
+	}
+	const part = (name) => (entries.has(name) ? text(entries.get(name)) : null);
+	const book = part('xl/workbook.xml');
+	if (!book) throw new XLSXError('No xl/workbook.xml — this is not an Excel workbook.');
+
+	// The relationship table, which is what turns `rId3` into a path. Written
+	// relative to `xl/`, and occasionally with a leading slash meaning the
+	// archive root.
+	const rels = new Map();
+	const relXml = part('xl/_rels/workbook.xml.rels');
+	if (relXml) {
+		for (const r of children(parseXML(relXml), 'Relationship')) {
+			const target = String(r.attrs?.Target ?? '');
+			rels.set(String(r.attrs?.Id ?? ''),
+				target.startsWith('/') ? target.slice(1) : `xl/${target.replace(/^\.\//, '')}`);
+		}
+	}
+	const strings = sharedStrings(part('xl/sharedStrings.xml'));
+
+	const root = parseXML(book);
+	const listed = children(children(root, 'sheets')[0] ?? null, 'sheet');
+	const sheets = [];
+	const problems = [];
+	listed.forEach((s, i) => {
+		const name = decodeEntities(String(s.attrs?.name ?? `Sheet${i + 1}`));
+		const id = s.attrs?.['r:id'] ?? s.attrs?.['relationship:id'] ?? s.attrs?.id;
+		// By relationship where there is one, by position where the file does
+		// not say -- some writers number the sheet parts and nothing else.
+		const path = rels.get(String(id)) ?? `xl/worksheets/sheet${i + 1}.xml`;
+		const xml = part(path);
+		if (xml == null) return;
+		try {
+			sheets.push({ name, rows: sheetGrid(xml, strings, name) });
+		} catch (e) {
+			if (!(e instanceof SheetRefused)) throw e;
+			problems.push(e.message);
+		}
+	});
+	if (!sheets.length) throw new XLSXError(problems.length ? problems.join(' ') : 'The workbook has no readable sheets.');
+	return { sheets, problems };
+}
+
+/** A cell, typed by what it holds. */
+function cellXML(value, ref, style) {
+	const s = style ? ` s="${style}"` : '';
+	if (value == null || value === '') return '';
+	if (typeof value === 'number') {
+		// A number Excel cannot read is not written as a number: NaN and the
+		// infinities have no representation in a cell, and `#NUM!` is what a
+		// spreadsheet shows for them anyway.
+		if (!Number.isFinite(value)) {
+			return `<c r="${ref}"${s} t="e"><v>#NUM!</v></c>`;
+		}
+		return `<c r="${ref}"${s}><v>${value}</v></c>`;
+	}
+	if (typeof value === 'boolean') return `<c r="${ref}"${s} t="b"><v>${value ? 1 : 0}</v></c>`;
+	const raw = String(value);
+	if (raw.length > CELL_LIMIT) {
+		throw new XLSXError(`Cell ${ref} holds ${raw.length} characters, and Excel keeps at most `
+			+ `${CELL_LIMIT} in a cell: it would call the file damaged and cut the rest off.`);
+	}
+	const t = xmlEscape(raw);
+	// `xml:space` because a value may legitimately begin or end with a space,
+	// and without it a reader is free to trim.
+	return `<c r="${ref}"${s} t="inlineStr"><is><t xml:space="preserve">${t}</t></is></c>`;
+}
+
+function sheetXML(rows, { header = true } = {}) {
+	const out = [
+		'<?xml version="1.0" encoding="UTF-8" standalone="yes"?>',
+		'<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">',
+		'<sheetData>',
+	];
+	rows.forEach((row, i) => {
+		const style = header && i === 0 ? 1 : 0;
+		const cells = row.map((v, j) => cellXML(v, `${columnName(j)}${i + 1}`, style)).join('');
+		// An empty row still gets its element, so the row numbers a reader
+		// sees match the ones this wrote.
+		out.push(`<row r="${i + 1}">${cells}</row>`);
+	});
+	out.push('</sheetData></worksheet>');
+	return out.join('');
+}
+
+/** One bold face and nothing else, for the header row. */
+const STYLES = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+	+ '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
+	+ '<fonts count="2"><font><sz val="11"/><name val="Calibri"/></font>'
+	+ '<font><b/><sz val="11"/><name val="Calibri"/></font></fonts>'
+	+ '<fills count="1"><fill><patternFill patternType="none"/></fill></fills>'
+	+ '<borders count="1"><border/></borders>'
+	+ '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>'
+	+ '<cellXfs count="2">'
+	+ '<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>'
+	+ '<xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/>'
+	+ '</cellXfs></styleSheet>';
+
+/**
+ * A workbook of plain grids.
+ *
+ * @param {{sheets: Array<{name: string, rows: Array<Array<*>>}>}} book
+ * @param {{modified?: Date}} [opts]
+ * @returns {Promise<Uint8Array>}
+ */
+export async function writeWorkbook(book, opts = {}) {
+	const sheets = (book?.sheets ?? []).filter((s) => s && Array.isArray(s.rows));
+	if (!sheets.length) throw new XLSXError('A workbook needs at least one sheet.');
+
+	// Excel's own rules: at most 31 characters, none of `[]:*?/\`, and no two
+	// sheets alike. A name that breaks one of them opens as a repair dialog
+	// rather than as a workbook, so it is fixed here rather than refused.
+	const used = new Set();
+	const named = sheets.map((s, i) => {
+		const name = sheetTitle(s.name, i);
+		let n = 1;
+		let unique = name;
+		while (used.has(unique.toLowerCase())) {
+			const tag = ` (${++n})`;
+			unique = `${name.slice(0, 31 - tag.length)}${tag}`;
+		}
+		used.add(unique.toLowerCase());
+		return { name: unique, rows: s.rows, header: s.header !== false };
+	});
+
+	const parts = named.map((s, i) => ({
+		name: `xl/worksheets/sheet${i + 1}.xml`,
+		bytes: utf8(sheetXML(s.rows, { header: s.header })),
+	}));
+
+	const types = ['<?xml version="1.0" encoding="UTF-8" standalone="yes"?>',
+		'<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">',
+		'<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>',
+		'<Default Extension="xml" ContentType="application/xml"/>',
+		'<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>',
+		'<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>',
+		...named.map((_, i) => `<Override PartName="/xl/worksheets/sheet${i + 1}.xml" `
+			+ 'ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>'),
+		'</Types>'].join('');
+
+	const workbook = ['<?xml version="1.0" encoding="UTF-8" standalone="yes"?>',
+		'<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" ',
+		'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>',
+		...named.map((s, i) => `<sheet name="${xmlEscape(s.name, true)}" sheetId="${i + 1}" `
+			+ `r:id="rId${i + 1}"/>`),
+		'</sheets></workbook>'].join('');
+
+	const bookRels = ['<?xml version="1.0" encoding="UTF-8" standalone="yes"?>',
+		'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">',
+		...named.map((_, i) => `<Relationship Id="rId${i + 1}" `
+			+ 'Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" '
+			+ `Target="worksheets/sheet${i + 1}.xml"/>`),
+		`<Relationship Id="rId${named.length + 1}" `
+			+ 'Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" '
+			+ 'Target="styles.xml"/>',
+		'</Relationships>'].join('');
+
+	const rootRels = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+		+ '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+		+ '<Relationship Id="rId1" '
+		+ 'Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" '
+		+ 'Target="xl/workbook.xml"/></Relationships>';
+
+	// `[Content_Types].xml` first, which the specification asks for and some
+	// readers insist on.
+	return zip([
+		{ name: '[Content_Types].xml', bytes: utf8(types) },
+		{ name: '_rels/.rels', bytes: utf8(rootRels) },
+		{ name: 'xl/workbook.xml', bytes: utf8(workbook) },
+		{ name: 'xl/_rels/workbook.xml.rels', bytes: utf8(bookRels) },
+		{ name: 'xl/styles.xml', bytes: utf8(STYLES) },
+		...parts,
+	], opts);
+}

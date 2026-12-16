@@ -1,0 +1,381 @@
+/**
+ * The kvotab palette: the tool's own, wherever it is started -- at its own
+ * address, from serve.py, or framed in the site's page.
+ *
+ * `css/app.css` carries the whole interface in custom properties, so a second
+ * skin is only the tokens -- nothing here is a rule about a component, and
+ * adding one would be the beginning of a second stylesheet to keep in step.
+ *
+ * Every rule is under `data-brand` on the root element, which index.html's
+ * markup sets, so it is there from the first paint. `?brand=plain` takes it off
+ * (../src/ui/start.js), and what is left is app.css's neutral palette.
+ *
+ * ---------------------------------------------------------------------------
+ * WHAT CHANGES
+ *
+ * The site's neutrals are graphite: one cool hue at a very low chroma, from
+ * the paper of the page to the ink of its header. This tool's own palette is
+ * neutral with no hue at all, and close to the site's already; what differs
+ * is the cast, so every surface, every border and every piece of ink takes
+ * the site's own value where it has one, and the page ground goes one step
+ * below the site's panels so the tool's panels separate from it.
+ *
+ * WHAT DOES NOT
+ *
+ * **The colours that mean something.** Red is a model that will not run, amber
+ * is a warning, the eight series colours are the chart's and were chosen to be
+ * told apart. None of those is decoration, and re-tinting them to match a
+ * header would be trading a reader's ability to read the model for a page that
+ * matches. `--danger`, `--warn*`, `--caution` and `--series-*` are untouched.
+ *
+ * **The block fills.** A compartment is green, an expression lilac, a
+ * parameter sand: the diagram's own vocabulary, which a reader learns once.
+ * app.css drew them for a neutral ground, which the graphite one is near
+ * enough to, so they are app.css's in both modes.
+ *
+ * THE ACCENT IS THE ONE REAL DECISION
+ *
+ * The accent rings a selected block, draws a focus ring and fills the primary
+ * button. The site's accent is a terracotta, and it cannot be used for all of
+ * that: a terracotta ring around a selected block sits next to the red ring
+ * around a broken one, and the two readings are *selected* and *will not run*.
+ *
+ * So the accent fills the buttons and draws the links, as on the site's own
+ * pages, and the selection comes from the brand's other pole, the logo's dark
+ * green -- lightened in light mode so white ink can sit on it, and lifted
+ * well clear of the ground in dark mode where `#344126` is almost invisible.
+ * It is a brand colour, and it is the one that cannot be mistaken for either
+ * of the two states that already own a colour here.
+ */
+
+/* ------------------------------------------------------------------ light */
+
+:root[data-brand="kvotab"] {
+	/* The site's panels and paper, with the page ground one step below them
+	   so the panels above it separate. */
+	--surface-0: #eef1f4;
+	--surface-1: #f8f9fb;
+	--surface-2: #ffffff;
+	--surface-sunken: #e6eaee;
+
+	/* The header's graphite at low alpha rather than black: a border drawn in
+	   the page's own darkest colour belongs to it, and stays right over every
+	   surface above. */
+	--border: rgba(19, 23, 28, 0.14);
+	--border-strong: rgba(19, 23, 28, 0.28);
+
+	--text-primary: #161b22;
+	--text-secondary: #454e59;
+	--text-muted: #5d6773;
+
+	--grid: rgba(19, 23, 28, 0.08);
+	--axis: rgba(19, 23, 28, 0.32);
+
+	/* The site's accent as a fill: filled buttons, focus rings, the tick in
+	   a checkbox. White on it is 5.8:1, where a label needs 4.5. */
+	--accent: #a8473a;
+	--accent-ink: #ffffff;
+	--accent-hover: #8f3b30;
+
+	/* Everywhere but the one place. See the note above: the logo's green,
+	   lightened until white ink on it clears 4.5:1 (5.7:1). */
+	--select: #4f7034;
+
+	/* The site's own link colour. */
+	--link: #a5432f;
+
+	--node-stroke: rgba(19, 23, 28, 0.28);
+	--node-ink: #161b22;
+	--edge: rgba(19, 23, 28, 0.48);
+}
+
+/* ------------------------------------------------------------------- dark */
+
+/* Both routes to dark, as app.css does it: the system's preference unless the
+   page has been told otherwise, and the explicit choice. Kept as two blocks
+   rather than one list so neither can be edited without the other being in
+   view -- a token in one and not the other is invisible until somebody on a
+   light system picks Dark. */
+@media (prefers-color-scheme: dark) {
+	:root[data-brand="kvotab"]:not([data-theme="light"]) {
+		--surface-0: #0d1015;
+		--surface-1: #151a20;
+		--surface-2: #1b2128;
+		--surface-sunken: #090b0e;
+
+		/* White at low alpha: on a graphite ground a border wants the light
+		   end, not the dark one. */
+		--border: rgba(255, 255, 255, 0.12);
+		--border-strong: rgba(255, 255, 255, 0.24);
+
+		--text-primary: #e4e8ec;
+		--text-secondary: #b0b9c3;
+		--text-muted: #949ea9;
+
+		--grid: rgba(255, 255, 255, 0.06);
+		--axis: rgba(255, 255, 255, 0.30);
+
+		/* The accent, lifted off the dark ground, with dark ink on it (6.1:1). */
+		--accent: #c97f6e;
+		--accent-ink: #0d1015;
+		--accent-hover: #d99383;
+
+		/* And the brand green lifted off a near-black ground, which `#344126`
+		   cannot be seen against. */
+		--select: #8aa864;
+
+		--link: #f0a184;
+
+		--node-stroke: rgba(255, 255, 255, 0.30);
+		--node-ink: #e4e8ec;
+		--edge: rgba(255, 255, 255, 0.48);
+	}
+}
+
+:root[data-brand="kvotab"][data-theme="dark"] {
+	--surface-0: #0d1015;
+	--surface-1: #151a20;
+	--surface-2: #1b2128;
+	--surface-sunken: #090b0e;
+
+	--border: rgba(255, 255, 255, 0.12);
+	--border-strong: rgba(255, 255, 255, 0.24);
+
+	--text-primary: #e4e8ec;
+	--text-secondary: #b0b9c3;
+	--text-muted: #949ea9;
+
+	--grid: rgba(255, 255, 255, 0.06);
+	--axis: rgba(255, 255, 255, 0.30);
+
+	--accent: #c97f6e;
+	--accent-ink: #0d1015;
+	--accent-hover: #d99383;
+	--select: #8aa864;
+
+	--link: #f0a184;
+
+	--node-stroke: rgba(255, 255, 255, 0.30);
+	--node-ink: #e4e8ec;
+	--edge: rgba(255, 255, 255, 0.48);
+}
+
+/* ------------------------------------------------------------ the faces
+ *
+ * The site's IBM Plex, framed in the site's page: Sans for the interface,
+ * Mono for values, names and code. The files are the site's (vendors/font/,
+ * SIL Open Font License 1.1), so only where the site is -- under serve.py the
+ * tool is served from its own folder, they are not there, and it keeps the
+ * system's faces rather than asking for files that do not exist. The faces
+ * are declared here, as the frame does not load the site's stylesheet; a
+ * browser fetches one only once some text is set in it.
+ */
+@font-face { font-family: 'IBM Plex Sans'; font-style: normal; font-weight: 400; font-display: swap;
+	src: url(../../vendors/font/ibm-plex-sans/IBMPlexSans-Regular-Latin1.woff2) format('woff2');
+	unicode-range: U+0000, U+000D, U+0020-007E, U+00A0-00FF, U+0131, U+0152-0153, U+02C6, U+02DA, U+02DC, U+2013-2014, U+2018-201A, U+201C-201E, U+2020-2022, U+2026, U+2030, U+2039-203A, U+2044, U+20AC, U+2122, U+2212, U+FB01-FB02; }
+@font-face { font-family: 'IBM Plex Sans'; font-style: normal; font-weight: 400; font-display: swap;
+	src: url(../../vendors/font/ibm-plex-sans/IBMPlexSans-Regular-Latin2.woff2) format('woff2');
+	unicode-range: U+0100-0101, U+0104-0130, U+0132-0151, U+0154-017F, U+018F, U+0192, U+01A0-01A1, U+01AF-01B0, U+01FA-01FF, U+0218-021B, U+0237, U+0259, U+1E80-1E85, U+1E9E, U+20A1, U+20A4, U+20A6, U+20A8-20AA, U+20AD-20AE, U+20B1-20B2, U+20B4-20B5, U+20B8-20BA, U+20BD, U+20BF; }
+@font-face { font-family: 'IBM Plex Sans'; font-style: normal; font-weight: 400; font-display: swap;
+	src: url(../../vendors/font/ibm-plex-sans/IBMPlexSans-Regular-Latin3.woff2) format('woff2');
+	unicode-range: U+0102-0103, U+01CD-01DC, U+1EA0-1EF9, U+20AB; }
+@font-face { font-family: 'IBM Plex Sans'; font-style: normal; font-weight: 400; font-display: swap;
+	src: url(../../vendors/font/ibm-plex-sans/IBMPlexSans-Regular-Greek.woff2) format('woff2');
+	unicode-range: U+037E, U+0386-038A, U+038C, U+038E-03A1, U+03A3-03CE; }
+@font-face { font-family: 'IBM Plex Sans'; font-style: normal; font-weight: 400; font-display: swap;
+	src: url(../../vendors/font/ibm-plex-sans/IBMPlexSans-Regular-Pi.woff2) format('woff2');
+	unicode-range: U+0E3F, U+2000-200D, U+2015, U+2028-2029, U+202F, U+2032-2033, U+2070, U+2074-2079, U+2080-2089, U+2113, U+2116, U+2126, U+212E, U+2150-2151, U+2153-215E, U+2190-2199, U+21A9-21AA, U+21B0-21B3, U+21B6-21B7, U+21BA-21BB, U+21C4, U+21C6, U+2202, U+2206, U+220F, U+2211, U+2215, U+221A, U+221E, U+222B, U+2248, U+2260, U+2264-2265, U+25CA, U+2713, U+274C, U+2B0E-2B11, U+ECE0, U+EFCC, U+FEFF, U+FFFD; }
+@font-face { font-family: 'IBM Plex Sans'; font-style: italic; font-weight: 400; font-display: swap;
+	src: url(../../vendors/font/ibm-plex-sans/IBMPlexSans-Italic-Latin1.woff2) format('woff2');
+	unicode-range: U+0000, U+000D, U+0020-007E, U+00A0-00FF, U+0131, U+0152-0153, U+02C6, U+02DA, U+02DC, U+2013-2014, U+2018-201A, U+201C-201E, U+2020-2022, U+2026, U+2030, U+2039-203A, U+2044, U+20AC, U+2122, U+2212, U+FB01-FB02; }
+@font-face { font-family: 'IBM Plex Sans'; font-style: italic; font-weight: 400; font-display: swap;
+	src: url(../../vendors/font/ibm-plex-sans/IBMPlexSans-Italic-Latin2.woff2) format('woff2');
+	unicode-range: U+0100-0101, U+0104-0130, U+0132-0151, U+0154-017F, U+018F, U+0192, U+01A0-01A1, U+01AF-01B0, U+01FA-01FF, U+0218-021B, U+0237, U+0259, U+1E80-1E85, U+1E9E, U+20A1, U+20A4, U+20A6, U+20A8-20AA, U+20AD-20AE, U+20B1-20B2, U+20B4-20B5, U+20B8-20BA, U+20BD, U+20BF; }
+@font-face { font-family: 'IBM Plex Sans'; font-style: italic; font-weight: 400; font-display: swap;
+	src: url(../../vendors/font/ibm-plex-sans/IBMPlexSans-Italic-Latin3.woff2) format('woff2');
+	unicode-range: U+0102-0103, U+01CD-01DC, U+1EA0-1EF9, U+20AB; }
+@font-face { font-family: 'IBM Plex Sans'; font-style: italic; font-weight: 400; font-display: swap;
+	src: url(../../vendors/font/ibm-plex-sans/IBMPlexSans-Italic-Greek.woff2) format('woff2');
+	unicode-range: U+037E, U+0386-038A, U+038C, U+038E-03A1, U+03A3-03CE; }
+@font-face { font-family: 'IBM Plex Sans'; font-style: italic; font-weight: 400; font-display: swap;
+	src: url(../../vendors/font/ibm-plex-sans/IBMPlexSans-Italic-Pi.woff2) format('woff2');
+	unicode-range: U+0E3F, U+2000-200D, U+2015, U+2028-2029, U+202F, U+2032-2033, U+2070, U+2074-2079, U+2080-2089, U+2113, U+2116, U+2126, U+212E, U+2150-2151, U+2153-215E, U+2190-2199, U+21A9-21AA, U+21B0-21B3, U+21B6-21B7, U+21BA-21BB, U+21C4, U+21C6, U+2202, U+2206, U+220F, U+2211, U+2215, U+221A, U+221E, U+222B, U+2248, U+2260, U+2264-2265, U+25CA, U+2713, U+274C, U+2B0E-2B11, U+ECE0, U+EFCC, U+FEFF, U+FFFD; }
+@font-face { font-family: 'IBM Plex Sans'; font-style: normal; font-weight: 500; font-display: swap;
+	src: url(../../vendors/font/ibm-plex-sans/IBMPlexSans-Medium-Latin1.woff2) format('woff2');
+	unicode-range: U+0000, U+000D, U+0020-007E, U+00A0-00FF, U+0131, U+0152-0153, U+02C6, U+02DA, U+02DC, U+2013-2014, U+2018-201A, U+201C-201E, U+2020-2022, U+2026, U+2030, U+2039-203A, U+2044, U+20AC, U+2122, U+2212, U+FB01-FB02; }
+@font-face { font-family: 'IBM Plex Sans'; font-style: normal; font-weight: 500; font-display: swap;
+	src: url(../../vendors/font/ibm-plex-sans/IBMPlexSans-Medium-Latin2.woff2) format('woff2');
+	unicode-range: U+0100-0101, U+0104-0130, U+0132-0151, U+0154-017F, U+018F, U+0192, U+01A0-01A1, U+01AF-01B0, U+01FA-01FF, U+0218-021B, U+0237, U+0259, U+1E80-1E85, U+1E9E, U+20A1, U+20A4, U+20A6, U+20A8-20AA, U+20AD-20AE, U+20B1-20B2, U+20B4-20B5, U+20B8-20BA, U+20BD, U+20BF; }
+@font-face { font-family: 'IBM Plex Sans'; font-style: normal; font-weight: 500; font-display: swap;
+	src: url(../../vendors/font/ibm-plex-sans/IBMPlexSans-Medium-Latin3.woff2) format('woff2');
+	unicode-range: U+0102-0103, U+01CD-01DC, U+1EA0-1EF9, U+20AB; }
+@font-face { font-family: 'IBM Plex Sans'; font-style: normal; font-weight: 500; font-display: swap;
+	src: url(../../vendors/font/ibm-plex-sans/IBMPlexSans-Medium-Greek.woff2) format('woff2');
+	unicode-range: U+037E, U+0386-038A, U+038C, U+038E-03A1, U+03A3-03CE; }
+@font-face { font-family: 'IBM Plex Sans'; font-style: normal; font-weight: 500; font-display: swap;
+	src: url(../../vendors/font/ibm-plex-sans/IBMPlexSans-Medium-Pi.woff2) format('woff2');
+	unicode-range: U+0E3F, U+2000-200D, U+2015, U+2028-2029, U+202F, U+2032-2033, U+2070, U+2074-2079, U+2080-2089, U+2113, U+2116, U+2126, U+212E, U+2150-2151, U+2153-215E, U+2190-2199, U+21A9-21AA, U+21B0-21B3, U+21B6-21B7, U+21BA-21BB, U+21C4, U+21C6, U+2202, U+2206, U+220F, U+2211, U+2215, U+221A, U+221E, U+222B, U+2248, U+2260, U+2264-2265, U+25CA, U+2713, U+274C, U+2B0E-2B11, U+ECE0, U+EFCC, U+FEFF, U+FFFD; }
+@font-face { font-family: 'IBM Plex Sans'; font-style: normal; font-weight: 600 700; font-display: swap;
+	src: url(../../vendors/font/ibm-plex-sans/IBMPlexSans-SemiBold-Latin1.woff2) format('woff2');
+	unicode-range: U+0000, U+000D, U+0020-007E, U+00A0-00FF, U+0131, U+0152-0153, U+02C6, U+02DA, U+02DC, U+2013-2014, U+2018-201A, U+201C-201E, U+2020-2022, U+2026, U+2030, U+2039-203A, U+2044, U+20AC, U+2122, U+2212, U+FB01-FB02; }
+@font-face { font-family: 'IBM Plex Sans'; font-style: normal; font-weight: 600 700; font-display: swap;
+	src: url(../../vendors/font/ibm-plex-sans/IBMPlexSans-SemiBold-Latin2.woff2) format('woff2');
+	unicode-range: U+0100-0101, U+0104-0130, U+0132-0151, U+0154-017F, U+018F, U+0192, U+01A0-01A1, U+01AF-01B0, U+01FA-01FF, U+0218-021B, U+0237, U+0259, U+1E80-1E85, U+1E9E, U+20A1, U+20A4, U+20A6, U+20A8-20AA, U+20AD-20AE, U+20B1-20B2, U+20B4-20B5, U+20B8-20BA, U+20BD, U+20BF; }
+@font-face { font-family: 'IBM Plex Sans'; font-style: normal; font-weight: 600 700; font-display: swap;
+	src: url(../../vendors/font/ibm-plex-sans/IBMPlexSans-SemiBold-Latin3.woff2) format('woff2');
+	unicode-range: U+0102-0103, U+01CD-01DC, U+1EA0-1EF9, U+20AB; }
+@font-face { font-family: 'IBM Plex Sans'; font-style: normal; font-weight: 600 700; font-display: swap;
+	src: url(../../vendors/font/ibm-plex-sans/IBMPlexSans-SemiBold-Greek.woff2) format('woff2');
+	unicode-range: U+037E, U+0386-038A, U+038C, U+038E-03A1, U+03A3-03CE; }
+@font-face { font-family: 'IBM Plex Sans'; font-style: normal; font-weight: 600 700; font-display: swap;
+	src: url(../../vendors/font/ibm-plex-sans/IBMPlexSans-SemiBold-Pi.woff2) format('woff2');
+	unicode-range: U+0E3F, U+2000-200D, U+2015, U+2028-2029, U+202F, U+2032-2033, U+2070, U+2074-2079, U+2080-2089, U+2113, U+2116, U+2126, U+212E, U+2150-2151, U+2153-215E, U+2190-2199, U+21A9-21AA, U+21B0-21B3, U+21B6-21B7, U+21BA-21BB, U+21C4, U+21C6, U+2202, U+2206, U+220F, U+2211, U+2215, U+221A, U+221E, U+222B, U+2248, U+2260, U+2264-2265, U+25CA, U+2713, U+274C, U+2B0E-2B11, U+ECE0, U+EFCC, U+FEFF, U+FFFD; }
+@font-face { font-family: 'IBM Plex Mono'; font-style: normal; font-weight: 400; font-display: swap;
+	src: url(../../vendors/font/ibm-plex-mono/IBMPlexMono-Regular-Latin1.woff2) format('woff2');
+	unicode-range: U+0020-007E, U+00A0-00FF, U+0131, U+0152-0153, U+02C6, U+02DA, U+02DC, U+2013-2014, U+2018-201A, U+201C-201E, U+2020-2022, U+2026, U+2030, U+2039-203A, U+2044, U+20AC, U+2122, U+2212, U+FB01-FB02; }
+@font-face { font-family: 'IBM Plex Mono'; font-style: normal; font-weight: 400; font-display: swap;
+	src: url(../../vendors/font/ibm-plex-mono/IBMPlexMono-Regular-Latin2.woff2) format('woff2');
+	unicode-range: U+0100-0101, U+0104-0130, U+0132-0151, U+0154-017F, U+018F, U+0192, U+01A0-01A1, U+01AF-01B0, U+01FA-01FF, U+0218-021B, U+0237, U+0259, U+1E80-1E85, U+1E9E, U+20A1, U+20A4, U+20A6, U+20A8-20AA, U+20AD-20AE, U+20B1-20B2, U+20B4-20B5, U+20B8-20BA, U+20BD, U+20BF; }
+@font-face { font-family: 'IBM Plex Mono'; font-style: normal; font-weight: 400; font-display: swap;
+	src: url(../../vendors/font/ibm-plex-mono/IBMPlexMono-Regular-Latin3.woff2) format('woff2');
+	unicode-range: U+0102-0103, U+01CD-01DC, U+1E0C-1E0D, U+1E12-1E13, U+1E24-1E25, U+1E36-1E37, U+1E3C-1E3D, U+1E40-1E47, U+1E4A-1E4B, U+1E62-1E63, U+1E6C-1E6D, U+1E70-1E71, U+1E92-1E93, U+1EA0-1EF9, U+20AB; }
+@font-face { font-family: 'IBM Plex Mono'; font-style: normal; font-weight: 400; font-display: swap;
+	src: url(../../vendors/font/ibm-plex-mono/IBMPlexMono-Regular-Pi.woff2) format('woff2');
+	unicode-range: U+03C0, U+0E3F, U+2000-200D, U+2010-2012, U+2015, U+2028-2029, U+202F, U+2032-2033, U+203E, U+205F, U+2070, U+2074-2079, U+2080-2089, U+2113, U+2116, U+2126, U+212E, U+2150-2151, U+2153-215E, U+2190-2199, U+21A9-21AA, U+21B0-21B3, U+21B6-21B7, U+21BA-21BB, U+21C4, U+21C6, U+2202, U+2206, U+220F, U+2211, U+2215, U+2219-221A, U+221E, U+222B, U+2236, U+2248, U+2260, U+2264-2265, U+2400-2421, U+2500-259F, U+25CA, U+2713, U+274C, U+2B0E-2B11, U+3000, U+FEFF, U+FFFD; }
+@font-face { font-family: 'IBM Plex Mono'; font-style: normal; font-weight: 500; font-display: swap;
+	src: url(../../vendors/font/ibm-plex-mono/IBMPlexMono-Medium-Latin1.woff2) format('woff2');
+	unicode-range: U+0020-007E, U+00A0-00FF, U+0131, U+0152-0153, U+02C6, U+02DA, U+02DC, U+2013-2014, U+2018-201A, U+201C-201E, U+2020-2022, U+2026, U+2030, U+2039-203A, U+2044, U+20AC, U+2122, U+2212, U+FB01-FB02; }
+@font-face { font-family: 'IBM Plex Mono'; font-style: normal; font-weight: 500; font-display: swap;
+	src: url(../../vendors/font/ibm-plex-mono/IBMPlexMono-Medium-Latin2.woff2) format('woff2');
+	unicode-range: U+0100-0101, U+0104-0130, U+0132-0151, U+0154-017F, U+018F, U+0192, U+01A0-01A1, U+01AF-01B0, U+01FA-01FF, U+0218-021B, U+0237, U+0259, U+1E80-1E85, U+1E9E, U+20A1, U+20A4, U+20A6, U+20A8-20AA, U+20AD-20AE, U+20B1-20B2, U+20B4-20B5, U+20B8-20BA, U+20BD, U+20BF; }
+@font-face { font-family: 'IBM Plex Mono'; font-style: normal; font-weight: 500; font-display: swap;
+	src: url(../../vendors/font/ibm-plex-mono/IBMPlexMono-Medium-Latin3.woff2) format('woff2');
+	unicode-range: U+0102-0103, U+01CD-01DC, U+1E0C-1E0D, U+1E12-1E13, U+1E24-1E25, U+1E36-1E37, U+1E3C-1E3D, U+1E40-1E47, U+1E4A-1E4B, U+1E62-1E63, U+1E6C-1E6D, U+1E70-1E71, U+1E92-1E93, U+1EA0-1EF9, U+20AB; }
+@font-face { font-family: 'IBM Plex Mono'; font-style: normal; font-weight: 500; font-display: swap;
+	src: url(../../vendors/font/ibm-plex-mono/IBMPlexMono-Medium-Pi.woff2) format('woff2');
+	unicode-range: U+03C0, U+0E3F, U+2000-200D, U+2010-2012, U+2015, U+2028-2029, U+202F, U+2032-2033, U+203E, U+205F, U+2070, U+2074-2079, U+2080-2089, U+2113, U+2116, U+2126, U+212E, U+2150-2151, U+2153-215E, U+2190-2199, U+21A9-21AA, U+21B0-21B3, U+21B6-21B7, U+21BA-21BB, U+21C4, U+21C6, U+2202, U+2206, U+220F, U+2211, U+2215, U+2219-221A, U+221E, U+222B, U+2236, U+2248, U+2260, U+2264-2265, U+2400-2421, U+2500-259F, U+25CA, U+2713, U+274C, U+2B0E-2B11, U+3000, U+FEFF, U+FFFD; }
+@font-face { font-family: 'IBM Plex Mono'; font-style: normal; font-weight: 600 700; font-display: swap;
+	src: url(../../vendors/font/ibm-plex-mono/IBMPlexMono-SemiBold-Latin1.woff2) format('woff2');
+	unicode-range: U+0020-007E, U+00A0-00FF, U+0131, U+0152-0153, U+02C6, U+02DA, U+02DC, U+2013-2014, U+2018-201A, U+201C-201E, U+2020-2022, U+2026, U+2030, U+2039-203A, U+2044, U+20AC, U+2122, U+2212, U+FB01-FB02; }
+@font-face { font-family: 'IBM Plex Mono'; font-style: normal; font-weight: 600 700; font-display: swap;
+	src: url(../../vendors/font/ibm-plex-mono/IBMPlexMono-SemiBold-Latin2.woff2) format('woff2');
+	unicode-range: U+0100-0101, U+0104-0130, U+0132-0151, U+0154-017F, U+018F, U+0192, U+01A0-01A1, U+01AF-01B0, U+01FA-01FF, U+0218-021B, U+0237, U+0259, U+1E80-1E85, U+1E9E, U+20A1, U+20A4, U+20A6, U+20A8-20AA, U+20AD-20AE, U+20B1-20B2, U+20B4-20B5, U+20B8-20BA, U+20BD, U+20BF; }
+@font-face { font-family: 'IBM Plex Mono'; font-style: normal; font-weight: 600 700; font-display: swap;
+	src: url(../../vendors/font/ibm-plex-mono/IBMPlexMono-SemiBold-Latin3.woff2) format('woff2');
+	unicode-range: U+0102-0103, U+01CD-01DC, U+1E0C-1E0D, U+1E12-1E13, U+1E24-1E25, U+1E36-1E37, U+1E3C-1E3D, U+1E40-1E47, U+1E4A-1E4B, U+1E62-1E63, U+1E6C-1E6D, U+1E70-1E71, U+1E92-1E93, U+1EA0-1EF9, U+20AB; }
+@font-face { font-family: 'IBM Plex Mono'; font-style: normal; font-weight: 600 700; font-display: swap;
+	src: url(../../vendors/font/ibm-plex-mono/IBMPlexMono-SemiBold-Pi.woff2) format('woff2');
+	unicode-range: U+03C0, U+0E3F, U+2000-200D, U+2010-2012, U+2015, U+2028-2029, U+202F, U+2032-2033, U+203E, U+205F, U+2070, U+2074-2079, U+2080-2089, U+2113, U+2116, U+2126, U+212E, U+2150-2151, U+2153-215E, U+2190-2199, U+21A9-21AA, U+21B0-21B3, U+21B6-21B7, U+21BA-21BB, U+21C4, U+21C6, U+2202, U+2206, U+220F, U+2211, U+2215, U+2219-221A, U+221E, U+222B, U+2236, U+2248, U+2260, U+2264-2265, U+2400-2421, U+2500-259F, U+25CA, U+2713, U+274C, U+2B0E-2B11, U+3000, U+FEFF, U+FFFD; }
+
+:root[data-chrome="kvotab"] {
+	--sans: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+	--mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+
+/* ------------------------------------------------- inside the page's chrome
+ *
+ * The site's header and footer are fixed and always there; this tool's own
+ * `#app` is `height: 100vh`, so under them the top of the toolbar and the
+ * bottom of the footer are behind the page's own. `?chrome=kvotab` sets
+ * `data-chrome`, and the whole adjustment is the two heights kept out of the
+ * body -- which is the point of the tool being one grid that fills its box.
+ *
+ * The insets are the body's padding rather than the grid's margins: a margin
+ * on the first child collapses out through the body, so the body's own
+ * `height: 100%` was still a whole window tall but started below the header
+ * and ended below the footer. That overflow was the scrollbar down the right
+ * of the frame, and the empty band it scrolled to above the page's footer.
+ * As padding on a `border-box` body the same two numbers come out of the
+ * height instead of being added to the top and the bottom of it, and `#app`
+ * simply fills what is left.
+ *
+ * The two heights are the site's own variables where the site defines them,
+ * with its current values as the fallback for a page that does not.
+ *
+ * What is placed against the window rather than inside `#app` -- a menu, a
+ * completion list, a floating window, Expand -- reads the same two numbers
+ * back from this padding (`visibleBox` in ../src/ui/parts.js), or a menu
+ * opened near the bottom opens under the page's footer.
+ *
+ * In the page's full window (`data-chrome-full`, see ../src/ui/sitechrome.js)
+ * the header and the footer are put away, and the room kept for them goes.
+ */
+:root[data-chrome="kvotab"]:not([data-chrome-full]) body {
+	padding-top: var(--header-height, 43px);
+	padding-bottom: var(--footer-height, 31px);
+}
+
+/* `100%` of that padded body, not `100dvh`: the frame is what it is told to
+   be, so following its height is both simpler and right when the window
+   changes under a mobile browser's own chrome. */
+:root[data-chrome="kvotab"] #app {
+	height: 100%;
+}
+
+/* One thing in this tool's own footer belongs to the page once the page is
+   there: whose site this is, which the page's own footer says. The rest of the
+   line stays -- the statistics, because solver, states, steps and timings are
+   about the run and nothing on the page can say them, and the bar itself while
+   it is still empty, because a run's progress and then its statistics arrive
+   on it, and a footer that appeared with them would move every panel in the
+   window up by its height the moment Run was pressed. (The build stamp that
+   used to fill it is at the foot of the Help tab.) */
+:root[data-chrome="kvotab"] .foot-link { display: none; }
+
+/* And the light/dark switch, for the same reason: the page has one in its
+   footer, and two switches for one setting is two of them to find disagreeing.
+   The page's own sends the choice in -- see the `kvot:theme` message in
+   ../src/ui/app.js. */
+:root[data-chrome="kvotab"] #theme { display: none; }
+
+/* A dialog is the one thing that does not size itself from `#app`. It is a
+   native `<dialog>`, so it is in the top layer and the browser centres it in
+   the window -- and the window here is the whole of the page's, chrome
+   included, because the page frames this tool at full size and lets it inset
+   itself. On a short window a tall modal therefore reached up behind the
+   page's header. Capping the height at the window less twice the taller inset
+   keeps a centred dialog clear of both: it cannot start above the header, and
+   by symmetry it cannot end below the footer. The panels, the canvas and the
+   chart need none of this -- they are inside `#app`. */
+:root[data-chrome="kvotab"]:not([data-chrome-full]) .modal {
+	max-height: min(84dvh, 900px, calc(100dvh - 2 * var(--header-height, 43px) - 2px));
+}
+
+/* The page's full window, from inside (../src/ui/sitechrome.js): a button at
+   the end of the editor's bar and of the running app's. In the full window
+   the page's header and footer are away, so the bar also carries what they
+   did: the kvot mark, first, to the site's home page, set off by a line from
+   the title after it; and the site's light/dark switch, beside the button. */
+:root[data-chrome="kvotab"] .kvot-full,
+:root[data-chrome="kvotab"] .kvot-theme {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	padding: 5px 8px;
+	line-height: 1;
+}
+/* Both drawn in the text's colour, the switch as the site's own (a moon
+   while light, a sun while dark; see sitechrome.js), not as coloured emoji. */
+:root[data-chrome="kvotab"] .kvot-full,
+:root[data-chrome="kvotab"] .kvot-theme { color: var(--text-secondary); }
+:root[data-chrome="kvotab"] .kvot-full:hover,
+:root[data-chrome="kvotab"] .kvot-theme:hover { color: var(--text-primary); }
+/* The switch is drawn at the site's 14px, the corners at 15px: half a pixel
+   more round the switch makes the two boxes side by side the same size. */
+:root[data-chrome="kvotab"] .kvot-theme { padding: 5.5px 8.5px; }
+:root[data-chrome="kvotab"] .kvot-home {
+	display: inline-flex;
+	align-items: center;
+	padding: 0 12px 0 0;
+	border-right: 1px solid var(--border);
+}
+:root[data-chrome="kvotab"] .kvot-home img { display: block; width: 22px; height: 22px; }
+:root[data-chrome="kvotab"] .kvot-home:hover img { transform: scale(1.08); }
+:root[data-chrome="kvotab"]:not([data-chrome-full]) .kvot-home,
+:root[data-chrome="kvotab"]:not([data-chrome-full]) .kvot-theme { display: none; }
+
+/* And there the kvot mark takes the place of the tool's own: two marks side
+   by side in the corner read as one muddled picture. Which program this is,
+   the window's tab still says with the same icon, and the editor's bar then
+   starts as the running app's does, with the kvot mark and a title. */
+:root[data-chrome="kvotab"][data-chrome-full] .brand-mark { display: none; }
