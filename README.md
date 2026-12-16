@@ -10,10 +10,10 @@ This repository holds Kompartment on its own: the page `kompartment.html` and
 its folder `kompartment/`, with the files of the site that they use, at the
 same paths as in
 [kvotab/kvotab.github.io](https://github.com/kvotab/kvotab.github.io), the
-site's own repository. Its far-field tests leave out their comparisons with
-FARF31's model, which is in the site's repository. It is made from there by a
-script, so changes and issues go there; each commit here names the commit it
-was made from.
+site's own repository. It is made from there by a script, so changes and issues
+go there; each commit here names the commit it was made from. Its far-field
+tests leave out their comparisons with FARF31's model, which is in the site's
+repository.
 
 ## Running it
 
