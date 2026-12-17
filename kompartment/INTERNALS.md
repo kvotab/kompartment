@@ -5976,6 +5976,34 @@ through the split, and the tab's peak went from 2.9 to 3.7 GB in a run of each,
 so it was left. `test/run.js` checks every state against its own part's, to the
 bit, and the run's account against the parts' order.
 
+**The run before given back at the merge.** The page keeps one worker for its
+runs, and a run of the assessment's model again held the run before (`last`, 1.4
+GB with its outputs) through the new run's parts (1.1 GB) and the rows its merge
+allocates (1.1 GB): 4.0 GB in that worker at the merge, where a first run
+reaches 2.6. A Chrome tab holds about 15.5 GB of such buffers across all its
+workers -- three workers took 5 GB each, and a fourth found room for 0.5 before
+"Array buffer allocation failed" -- and garbage not yet collected counts, of
+which a split's parts leave much. In a long test session, with other
+experimental code run in the same tab, the merge did fail so three times, and
+the model was solved whole instead, in 215 to 224 s where it takes 24; in a
+fresh browser it did not in 17 runs again, so the room left depends on what the
+tab has been through. Letting go of the run before is not enough, since an array
+let go of is freed only when a collection comes round: the worker still reached
+4.0 GB. So it now gives the run before back at the merge (`letLastGo` in
+`src/worker/sim-worker.js`), its states' buffers detached (`giveBack`,
+`transfer(0)`, which frees a buffer at once), and gives back the parts' own
+states as soon as they are filed. Until the merge the run before stays, and the
+page can ask for its series while the parts are solved, when the worker has
+nothing else to do; a run solved whole lets it go before its solve, through
+which the worker could not answer anyway; a replayed realisation does the same;
+a run an engine holds keeps its states there. Asked for after, the run before is
+answered with nothing, as a replaced run always was -- and where the new run
+then fails, which leaves the old one on the page, its series can no longer be
+had: run it again. Measured on that model, the worker at a second run's merge
+held 2.73 GB where it held 4.04, and 1.45 GB after a run where it held 2.6, the
+states and times as before. `test/run.js` holds where the worker lets go and
+gives back.
+
 **Two things the real models taught it.** An equation may pin a material by
 name -- a coefficient read at carbon-14 for every nuclide, `k[C-14]` -- and a
 job with carbon-14 switched off does not build. The pin is safe to honour -- what it reads cannot
@@ -8942,6 +8970,65 @@ alternated), the chain's 16.4 where it took 17.9, the parts of one nuclide
 4.2 % less. In Chrome, split on its six workers by the page's own code, the
 assessment took 22.4 to 22.9 s where it took 23.4 to 23.7 (three rounds,
 alternated), its chain's solve 17.7 to 18.0 against 18.9 to 19.1 s.
+
+**The busiest rows by passes of their own.** A colouring needs at least as
+many colours as its busiest row has entries, and a few rows that gather from
+many states set that number for the whole matrix: on an assessment's uranium
+chain, 90 of its 56,475 rows -- inventories summed over many compartments, and
+the first cells of far-field paths that many routes deliver into -- hold 1.8 %
+of its entries and made 65 colours of a matrix whose other rows colour in 18.
+`rowsApart` (`src/sim/jacobian.js`) marks the rows with more entries than a
+third of the colours, colours the rest without them and the marked rows by
+their own pattern, and runs a second tangent function for the marked rows'
+passes, which works out only the terms that write one of them. `rowsOnly` in
+`jvpSourceFor` makes it from the whole function's own lines: those terms, in
+their order, and the algebraic blocks they read -- by their lines, and by what
+the builder says each block reads (`withWhatTheyRead`: a path reads its
+settings inside itself, on no line) -- or every block the whole function keeps,
+where that cannot be told. Generated afresh, as a prototype did, it cost 70 ms
+a build, nearly all of it emitting every algebraic block again; made from the
+lines it takes 11 to 14 on the whole model. It zeroes only the rows its terms
+write. Each entry is still made once, by a pass that seeds its column and no
+other column its row reads, from the same terms in the same order, so it keeps
+its bits, the sign of a zero too. It is done where the rest's passes of the
+whole function and the rows' passes of theirs, each weighed by the lines it
+runs, come to at most half of the whole function's passes over every colour,
+and never for a matrix made once for the run; `buildSystem(project,
+{ rowsApart: false })` makes every colour a pass of the whole function. It is
+chosen at the first matrix a run asks for (`choose`), not by the build, whose
+probe (`refuseNonFinite`) still makes a pass per colour: a build that only
+plans a split, as the page's coordinator's whole build does, colours nothing
+more and files no path again -- on the whole model the two colourings took
+110 ms, the paths' filings and the lists of entries 75 to 130 more. Once
+chosen, the paths file their entries by the colours in use and let the whole
+colouring's go (`unseed`). The prototype found what this has to keep: the
+rows' passes are part of `evaluate`, which builder.js marks as writing the
+clock (`writesClock`). A second evaluation left unmarked made every matrix
+right and the run wrong: the derivative's cache went on using clock-only slots
+the matrix had filled at its own instant, and the chain took 1,774 steps where
+it takes 1,698. `test/run.js` makes the matrices both ways on chains gathered
+into a store and a path -- under ros23 too, with a path whose travel time
+follows the store, and with the audit's rows at their diagonal -- and holds
+them and the runs to the bit, the derivative after a matrix at another instant
+to the same, and the choice to the first matrix; the audit's rows whole and a
+model of short rows are left as they were. It catches nine deliberate faults:
+the clock unmarked, a transfer or the decay left out of the rows' function, the
+rows not zeroed, read back from the other passes, their terms reversed, their
+blocks left out, seeded by the other colours, and the choice made by the build.
+The Code tab shows the rows' function after the whole one, and the footer's
+tooltip and the run log say how the matrix was made. Measured on the
+assessment's 32 parts in Node, the code before and after alternated part by
+part in one process: every part gives the same state at every time, in the
+same steps from the same matrices, with its busiest rows made apart in all 32.
+Other programs were busy on six cores, so the times are rough: the parts'
+matrices took 6.8 s where they took 13.7, the chain's 8.8 ms each where they
+took 19.5, and the parts' solves 87.7 s where they took 98.8, their builds
+and the whole model's build what they were. In Chrome, split on its six
+workers by the page's own code, the assessment took 23.3 to 24.0 s where it
+took 25.2 to 26.2 (three rounds, alternated, other programs on two to three
+cores), its parts' solves 90.9 to 91.7 s against 99.7 to 103.0 and its
+chain's 17.7 to 19.2 against 19.4 to 20.5, with the same results to the bit
+and the same memory.
 
 ## The kept-pivot LU a block at a time
 
