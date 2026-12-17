@@ -5957,6 +5957,25 @@ solve's within a ten-thousandth of its peak, **always** keeps a share per core,
 and a realisation replayed apart is the realisation solved whole. `test/run.js`
 holds when the planner solves apart and when not.
 
+**The parts filed a row at a time.** Timed thread by thread in Chrome on the
+assessment's model, its 32 parts apart on six workers, a split run spent 1.5 s
+after its last part was back, all of it on the coordinator: 0.8 s filing the
+parts' states into the whole run, then listing the run's outputs (0.35 s) and
+packing them for the page (0.16 s). `assembleParts` filed a part at a time,
+each part into every one of the run's 429 rows, so its 32 parts went over the
+run's 1.1 GB 32 times. It now works out where each part's states go first and
+fills the run a row at a time, every part into the row while it is in the
+cache. Alternated with the old code over three rounds, other programs on two to
+two and a half cores, a run took 0.5 s less beyond its parts (3.0 s against 3.4
+to 3.7), and its outputs, its account and 3,000 of its series came out the same
+to the bit, split in bins and apart. Filing each part as it came back, while the
+others were still being solved, and listing the outputs meanwhile, saved more,
+1.6 s, but held the whole run from the first part back, while the part workers
+still held 1.3 to 2.3 GB of their own: the coordinator held about 0.7 GB more
+through the split, and the tab's peak went from 2.9 to 3.7 GB in a run of each,
+so it was left. `test/run.js` checks every state against its own part's, to the
+bit, and the run's account against the parts' order.
+
 **Two things the real models taught it.** An equation may pin a material by
 name -- a coefficient read at carbon-14 for every nuclide, `k[C-14]` -- and a
 job with carbon-14 switched off does not build. The pin is safe to honour -- what it reads cannot
@@ -10651,6 +10670,34 @@ handler gives it ⌘↵ to run and Esc to leave -- when it was opened from the
 designer -- and swallows the editor's ⌘S and ⌘Z, which are about a model its
 user is not editing. `?app` in the address, and `app.open: 'app'` in a file or
 example that is opened, start there.
+
+**Drawn at a size.** The running page is on a sheet, `.app-run-sheet`, which
+the buttons at the end of the bar draw at a size by CSS `zoom` (`applySize` in
+apprun.js): the page is laid out again at it, as a browser's own zoom lays out
+a page, and is 1400 pixels wide at most at 100% (`PAGE_WIDTH`, the
+stylesheet's `max-width`, which a test holds together). Fit is `fitSize`: the
+page's rows and gaps in the body's height and 1400 pixels in its width, floored
+to a hundredth, and never under 100% for want of width, since a narrower window
+lays the page out narrower. It is worked out again for every page drawn and,
+from a `ResizeObserver`, at every change of the room. The observer watches the
+body's border box, and the room is measured from it, scrollbar and all: a size
+drawn in the observer's turn brings a scrollbar or takes one away, and a box
+that changes in the turn that watches it is a loop the browser reports as an
+error; a page at Fit's size needs no scrollbar. Under the standard `zoom` an
+element's own measures (`clientWidth`, `offsetWidth`, `scrollTop`) are in its
+own pixels, and `getBoundingClientRect` and a pointer's `clientX` in the
+window's. So a part drawn on a canvas holds `cssZoom` (canvasparts.js) times
+the screen's dots -- `freshCanvas`, the chart's `draw`, a scene's `ratio` -- and
+reads a pointer by `pointerIn`, and the table scrolls its box by the window's
+pixels over the zoom. `applySize` paints those parts again after a change of
+size, since a zoom leaves their own size, which is what they watch, as it was.
+A browser without `currentCSSZoom` has the old `zoom`, under which all of that
+reads wrongly, and a phone has its own pinch: in either the buttons are not
+shown and the page is at 100%. The size is the browser's (`kompartment.appSize`
+in its storage), not the file's. A page drawn so large that its sheet is as
+narrow as a phone's is laid out in one column by a container query on the
+sheet, for `.is-larger` alone, so a page at 100% is laid out by the window
+alone.
 
 **Parts that hold parts.** A panel holds one grid (`components`), a set of
 tabs one per tab (`tabs[].components`); `slotsOf` is the one place that knows
